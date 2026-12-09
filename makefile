@@ -81,7 +81,11 @@ else
     RMEXE_CMD  = rm -f "$(TARGET)"
     RUN_CMD    = "$(CURDIR)/$(TARGET)"
     BLANK_CMD  = echo
-    PLATFORM_LIBS := -lGL -lm -lpthread -ldl -lrt -lX11
+    ifeq ($(PLATFORM),macOS)
+        PLATFORM_LIBS := -framework Cocoa -framework IOKit -framework CoreVideo -framework CoreAudio -framework CoreFoundation -framework OpenGL
+    else
+        PLATFORM_LIBS := -lGL -lm -lpthread -ldl -lrt -lX11
+    endif
 endif
 
 # ========================

@@ -1,14 +1,14 @@
-# Raylib 5.5 Project Template
+# Raylib Project Template
 
 ## Description
 
-This is a cross-platform Raylib 5.5 template for Windows and Linux, including a Makefile for building C/C++ projects using Raylib.
+This is a cross-platform Raylib 6.2 template for Windows, Linux and macOS, including a Makefile for building C/C++ projects using Raylib.
 
 ## How to Use This Template
 
 ```bash
-git clone https://github.com/Quack-Duck12/Raylib-5.5-template.git
-mv Raylib-5.5-template <YourProjectName>
+git clone https://github.com/Quack-Duck12/Raylib-template.git
+mv Raylib-template <YourProjectName>
 cd <YourProjectName>
 ```
 
@@ -21,7 +21,7 @@ TARGET_BASE := <YourProjectName>
 * Build the project:
 
 ```bash
-make           # Linux or Windows with MSYS/MinGW
+make           # Linux, macOS, or Windows with MSYS/MinGW
 mingw32-make   # Windows with MinGW
 ```
 
@@ -41,11 +41,12 @@ C:.
 │   .gitignore
 │   LICENSE
 │   makefile
-│   README.txt
+│   README.md
 │
 ├───assets
 ├───include
 │       raylib.h
+│       raylib_colors_plus.h
 │       raymath.h
 │       rlgl.h
 │
@@ -53,8 +54,11 @@ C:.
 │   ├───Linux
 │   │       libraylib.a
 │   │
+│   ├───macOS
+│   │       libraylib.a   (universal: x86_64 + arm64)
+│   │
 │   └───Windows
-│           libraylib.a
+│           libraylib.a   (64-bit MinGW-w64)
 │
 └───src
         main.c
@@ -62,9 +66,9 @@ C:.
 
 ## Requirements
 
-* **C Compiler:** GCC (Linux) / MinGW or MSVC (Windows)
+* **C Compiler:** GCC (Linux) / Clang or GCC (macOS, Xcode command line tools) / MinGW-w64 (Windows)
 * **C++ Compiler:** G++ (if using C++ source files)
-* **Raylib 5.5** (static library `libraylib.a` included in `lib` folder)
+* **Raylib 6.2** (static library `libraylib.a` included in `lib` folder)
 
 ### Installing Dependencies
 
@@ -96,6 +100,12 @@ sudo zypper update -y
 sudo zypper install -y gcc gcc-c++ make git libX11-devel Mesa-libGL-devel cmake
 ```
 
+#### macOS
+
+```bash
+xcode-select --install
+```
+
 #### Windows (Easy way)
 
 ```powershell
@@ -103,8 +113,7 @@ winget install --id=MartinStorsjo.LLVM-MinGW.UCRT -e
 ```
 
 * Ensure `gcc`, `g++`, and `mingw32-make` are in your PATH
-* Place `libraylib.a` in `lib\Windows` folder
-* Include Raylib headers in `include` folder
+* The 64-bit MinGW-w64 `libraylib.a` is already in `lib\Windows`; Raylib headers are in `include`
 
 ## Addons
 
@@ -131,7 +140,7 @@ winget install --id=MartinStorsjo.LLVM-MinGW.UCRT -e
 
 ## Features
 
-* Cross-platform (Windows + Linux)
+* Cross-platform (Windows + Linux + macOS)
 * Supports both C and C++ sources
 * Automatic OS detection for build commands
 * Configurable build modes: debug, normal, release
