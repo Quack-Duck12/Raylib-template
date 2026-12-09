@@ -6,6 +6,7 @@ CC  := gcc
 CXX := g++
 SRC_DIR := src
 OBJ_BASE_DIR := obj
+BIN_DIR := bin
 
 # Add your custom libraries here (e.g., -lglfw3 -lbox2d)
 CUSTOM_LIBS  :=
@@ -70,15 +71,18 @@ OBJ_DIR := $(OBJ_BASE_DIR)/$(PLATFORM)/$(MODE)
 # ========================
 ifeq ($(PLATFORM),Windows)
     SHELL := cmd.exe
-    TARGET := $(TARGET_BASE).exe
+    TARGET := $(BIN_DIR)/$(TARGET_BASE).exe
+    TARGET_NATIVE := $(BIN_DIR)\$(TARGET_BASE).exe
     MKDIR_CMD  = if not exist "$(OBJ_DIR)" mkdir "$(OBJ_DIR)"
-    RMEXE_CMD  = if exist "$(TARGET)" del /q "$(TARGET)"
+    BINDIR_CMD = if not exist "$(BIN_DIR)" mkdir "$(BIN_DIR)"
+    RMEXE_CMD  = if exist "$(TARGET_NATIVE)" del /q "$(TARGET_NATIVE)"
     RUN_CMD    = "$(CURDIR)/$(TARGET)"
     BLANK_CMD  = echo.
     PLATFORM_LIBS := -lopengl32 -lgdi32 -lwinmm
 else
-    TARGET := $(TARGET_BASE)
+    TARGET := $(BIN_DIR)/$(TARGET_BASE)
     MKDIR_CMD  = mkdir -p "$(OBJ_DIR)"
+    BINDIR_CMD = mkdir -p "$(BIN_DIR)"
     RMEXE_CMD  = rm -f "$(TARGET)"
     RUN_CMD    = "$(CURDIR)/$(TARGET)"
     BLANK_CMD  = echo
@@ -169,7 +173,7 @@ build-info:
 	@echo Object Dir: $(OBJ_DIR)
 	@echo ============================
 
-$(TARGET): $(OBJECTS)
+$(TARGET): $(OBJECTS) | $(BIN_DIR)
 	@$(BLANK_CMD)
 	@echo Linking...
 	$(LINKER) $(OBJECTS) $(LDFLAGS) -o "$(TARGET)"
@@ -188,6 +192,9 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp | $(OBJ_DIR)
 $(OBJ_DIR):
 	@$(MKDIR_CMD)
 
+$(BIN_DIR):
+	@$(BINDIR_CMD)
+
 # ========================
 # Cleanup
 # ========================
@@ -199,11 +206,13 @@ ifeq ($(PLATFORM),Windows)
         dir /b /a-d "$(OBJ_BASE_DIR)" 2>nul | findstr . >nul || \
         rmdir /q "$(OBJ_BASE_DIR)" 2>nul \
       )
-	@ if exist "$(TARGET)" del /q /f "$(TARGET)" 2>nul
+	@ if exist "$(TARGET_NATIVE)" del /q /f "$(TARGET_NATIVE)" 2>nul
+	@ if exist "$(BIN_DIR)" rmdir "$(BIN_DIR)" 2>nul
 else
 	@ rm -rf "$(OBJ_BASE_DIR)/$(PLATFORM)" 2>/dev/null
 	@ rmdir "$(OBJ_BASE_DIR)" 2>/dev/null || true
 	@ rm -f "$(TARGET)" 2>/dev/null
+	@ rmdir "$(BIN_DIR)" 2>/dev/null || true
 endif
 	@echo "Done."
 
@@ -216,12 +225,10 @@ purge:
 	@echo "NUKING all build artifacts (all OS outputs)..."
 ifeq ($(PLATFORM),Windows)
 	@if exist "$(OBJ_BASE_DIR)" rmdir /s /q "$(OBJ_BASE_DIR)"
-	@if exist "$(TARGET_BASE).exe" del /q "$(TARGET_BASE).exe"
-	@if exist "$(TARGET_BASE)" del /q "$(TARGET_BASE)"
+	@if exist "$(BIN_DIR)" rmdir /s /q "$(BIN_DIR)"
 else
 	@rm -rf "$(OBJ_BASE_DIR)"
-	@rm -f "$(TARGET_BASE)"
-	@rm -f "$(TARGET_BASE).exe"
+	@rm -rf "$(BIN_DIR)"
 endif
 	@echo All build outputs removed.
 

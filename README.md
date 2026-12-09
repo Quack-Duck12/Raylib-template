@@ -1,4 +1,4 @@
-# Raylib Project Template
+# Raylib 6.2 Project Template
 
 ## Description
 
@@ -62,6 +62,8 @@ C:.
 │
 └───src
         main.c
+
+Build output:  bin/<TARGET_BASE>[.exe]   (objects go in obj/)
 ```
 
 ## Requirements
@@ -146,7 +148,8 @@ winget install --id=MartinStorsjo.LLVM-MinGW.UCRT -e
 * Configurable build modes: debug, normal, release
 * Separate object directories per OS
 * Easy run commands: `make run` and `make release-run`
-* Cleanup commands: `make clean`, `make nuke`
+* Executable is built into the `bin/` folder
+* Cleanup commands: `make clean`, `make purge`
 
 ## How to Build & Run
 
@@ -170,5 +173,5 @@ make release-run   # Build release and run
 ```bash
 make clean        # Remove object files and executable
 make clean-output # Remove only the executable
-make nuke         # Remove all build artifacts
+make purge        # Remove all build artifacts (obj/ and bin/)
 ```
