@@ -75,6 +75,7 @@ ifeq ($(PLATFORM),Windows)
     TARGET_NATIVE := $(BIN_DIR)\$(TARGET_BASE).exe
     MKDIR_CMD  = if not exist "$(OBJ_DIR)" mkdir "$(OBJ_DIR)"
     BINDIR_CMD = if not exist "$(BIN_DIR)" mkdir "$(BIN_DIR)"
+    WEBDIR_CMD = if not exist "$(BIN_DIR)\web" mkdir "$(BIN_DIR)\web"
     RMEXE_CMD  = if exist "$(TARGET_NATIVE)" del /q "$(TARGET_NATIVE)"
     RUN_CMD    = "$(CURDIR)/$(TARGET)"
     BLANK_CMD  = echo.
@@ -83,6 +84,7 @@ else
     TARGET := $(BIN_DIR)/$(TARGET_BASE)
     MKDIR_CMD  = mkdir -p "$(OBJ_DIR)"
     BINDIR_CMD = mkdir -p "$(BIN_DIR)"
+    WEBDIR_CMD = mkdir -p "$(BIN_DIR)/web"
     RMEXE_CMD  = rm -f "$(TARGET)"
     RUN_CMD    = "$(CURDIR)/$(TARGET)"
     BLANK_CMD  = echo
@@ -131,11 +133,60 @@ endif
 .PHONY: all build debug release run clean clean-output help info debug-run purge
 
 # ========================
+# Web (Emscripten) build
+# Requires the emsdk (emcc) to be installed and activated in your shell.
+# ========================
+WEB_DIR    := $(BIN_DIR)/web
+WEB_TARGET := $(WEB_DIR)/index.html
+WEB_SHELL  := web/shell.html
+WEB_LIB    := lib/Web/libraylib.web.a
+# Heap size in bytes (default 128 MB)
+WEB_HEAP   ?= 134217728
+# true = keep the normal while(!WindowShouldClose()) loop (ASYNCIFY)
+WEB_ASYNCIFY ?= true
+
+ifeq ($(strip $(CPP_SOURCES)),)
+    WEB_CC := emcc
+    WEB_STD := -std=$(C_STD)
+else
+    WEB_CC := em++
+    WEB_STD := -std=$(CXX_STD)
+endif
+
+ifeq ($(MODE),debug)
+    WEB_OPT := -O0 -g -D_DEBUG -sASSERTIONS=1
+else
+    WEB_OPT := -O3 -DNDEBUG
+endif
+
+WEB_FLAGS := $(WEB_STD) $(WARNING_FLAGS) $(CUSTOM_FLAGS) $(WEB_OPT) -DPLATFORM_WEB
+WEB_LDFLAGS := -sUSE_GLFW=3 -sTOTAL_MEMORY=$(WEB_HEAP) -sFORCE_FILESYSTEM=1 \
+               -sEXPORTED_RUNTIME_METHODS=ccall -sMINIFY_HTML=0 --shell-file $(WEB_SHELL)
+ifeq ($(WEB_ASYNCIFY),true)
+    WEB_LDFLAGS += -sASYNCIFY
+endif
+# Everything in assets/ is packed into the .data file and appears as "assets/..." at runtime
+ifneq ($(wildcard assets),)
+    WEB_LDFLAGS += --preload-file assets@assets
+endif
+
+.PHONY: web web-run
+
+# ========================
 # Targets
 # ========================
 all: build
 
 build: build-info $(TARGET)
+
+web:
+	@$(WEBDIR_CMD)
+	@echo Building for Web - mode: $(MODE)
+	$(WEB_CC) -o "$(WEB_TARGET)" $(C_SOURCES) $(CPP_SOURCES) $(WEB_FLAGS) $(INCLUDES) "$(WEB_LIB)" $(CUSTOM_LIBS) $(WEB_LDFLAGS)
+	@echo Done: $(WEB_TARGET)
+
+web-run: web
+	emrun "$(WEB_TARGET)"
 
 debug:
 	@$(MAKE) MODE=debug build
@@ -207,11 +258,13 @@ ifeq ($(PLATFORM),Windows)
         rmdir /q "$(OBJ_BASE_DIR)" 2>nul \
       )
 	@ if exist "$(TARGET_NATIVE)" del /q /f "$(TARGET_NATIVE)" 2>nul
+	@ if exist "$(BIN_DIR)\web" rmdir /s /q "$(BIN_DIR)\web" 2>nul
 	@ if exist "$(BIN_DIR)" rmdir "$(BIN_DIR)" 2>nul
 else
 	@ rm -rf "$(OBJ_BASE_DIR)/$(PLATFORM)" 2>/dev/null
 	@ rmdir "$(OBJ_BASE_DIR)" 2>/dev/null || true
 	@ rm -f "$(TARGET)" 2>/dev/null
+	@ rm -rf "$(BIN_DIR)/web" 2>/dev/null
 	@ rmdir "$(BIN_DIR)" 2>/dev/null || true
 endif
 	@echo "Done."
@@ -238,6 +291,8 @@ help:
 	@echo   make / make release  - Build in release mode (-O2 -DNDEBUG)
 	@echo   make debug           - Build in debug mode (-Og -g -D_DEBUG)
 	@echo   make run             - Build and run (release mode)
+	@echo   make web             - Build for the browser with Emscripten (bin/web/index.html)
+	@echo   make web-run         - Build for web and open it with emrun
 	@echo   make debug-run       - Build and run (debug mode)
 	@echo   make clean           - Remove current OS/mode objects + exe
 	@echo   make clean-output    - Remove only OS executable

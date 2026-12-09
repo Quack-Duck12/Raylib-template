@@ -7,7 +7,7 @@ This is a cross-platform Raylib 6.2 template for Windows, Linux and macOS, inclu
 ## How to Use This Template
 
 ```bash
-git clone https://github.com/Quack-Duck12/Raylib-template.git
+git clone https://github.com/Quack-Duck12/Raylib-template.git --depth=1
 mv Raylib-template <YourProjectName>
 cd <YourProjectName>
 ```
@@ -57,13 +57,20 @@ C:.
 │   ├───macOS
 │   │       libraylib.a   (universal: x86_64 + arm64)
 │   │
+│   ├───Web
+│   │       libraylib.web.a   (WebAssembly / Emscripten)
+│   │
 │   └───Windows
 │           libraylib.a   (64-bit MinGW-w64)
 │
-└───src
-        main.c
+├───src
+│       main.c
+│
+└───web
+        shell.html   (HTML page used by the web build)
 
 Build output:  bin/<TARGET_BASE>[.exe]   (objects go in obj/)
+Web output:    bin/web/index.html + .js .wasm .data
 ```
 
 ## Requirements
@@ -142,7 +149,7 @@ winget install --id=MartinStorsjo.LLVM-MinGW.UCRT -e
 
 ## Features
 
-* Cross-platform (Windows + Linux + macOS)
+* Cross-platform (Windows + Linux + macOS + Web)
 * Supports both C and C++ sources
 * Automatic OS detection for build commands
 * Configurable build modes: debug, normal, release
@@ -168,10 +175,27 @@ make run           # Build and run (debug by default)
 make release-run   # Build release and run
 ```
 
+### Web (browser)
+
+Requires the [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html) (`emcc`) installed and activated in your shell
+(`emsdk activate latest`, then `emsdk_env.bat` on Windows or `source ./emsdk_env.sh` on Linux/macOS).
+
+```bash
+make web        # Build to bin/web/index.html (+ .js, .wasm, .data)
+make web-run    # Build and open in the browser with emrun
+make web MODE=debug   # Debug build with assertions
+```
+
+* The normal `while (!WindowShouldClose())` loop works unchanged (ASYNCIFY is on by default). Set `WEB_ASYNCIFY=false` only if you restructure your code around `emscripten_set_main_loop`.
+* Everything in `assets/` is packed into the `.data` file and loaded with the same `assets/...` paths as on desktop.
+* Browsers block `.wasm` from `file://`, so serve the folder (`make web-run`, or `python -m http.server 8080` inside `bin/web`).
+* To publish on itch.io, zip the contents of `bin/web` and upload it as an HTML game.
+* Heap size defaults to 128 MB; change it with `WEB_HEAP=<bytes>`. The page layout is `web/shell.html`.
+
 ### Cleanup
 
 ```bash
-make clean        # Remove object files and executable
+make clean        # Remove object files, executable and web output
 make clean-output # Remove only the executable
 make purge        # Remove all build artifacts (obj/ and bin/)
 ```
