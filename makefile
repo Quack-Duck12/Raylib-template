@@ -69,11 +69,12 @@ OBJ_DIR := $(OBJ_BASE_DIR)/$(PLATFORM)/$(MODE)
 # OS-specific shell commands
 # ========================
 ifeq ($(PLATFORM),Windows)
+    SHELL := cmd.exe
     TARGET := $(TARGET_BASE).exe
     MKDIR_CMD  = if not exist "$(OBJ_DIR)" mkdir "$(OBJ_DIR)"
     RMEXE_CMD  = if exist "$(TARGET)" del /q "$(TARGET)"
     RUN_CMD    = "$(CURDIR)/$(TARGET)"
-    BLANK_CMD  = cmd /c echo.
+    BLANK_CMD  = echo.
     PLATFORM_LIBS := -lopengl32 -lgdi32 -lwinmm
 else
     TARGET := $(TARGET_BASE)
